@@ -17,11 +17,15 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -73,6 +77,7 @@ import com.rupeshbhurke.househunter.ui.components.StatusChip
 fun EntryDetailScreen(
     onBack: () -> Unit,
     onEdit: (Long) -> Unit,
+    onDuplicated: (Long) -> Unit,
     onCapture: (Long) -> Unit,
     onVideoNote: (Long) -> Unit,
     onOpenMedia: (entryId: Long, index: Int) -> Unit,
@@ -110,6 +115,8 @@ fun EntryDetailScreen(
         )
     }
     var confirmDelete by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
+    val copySuffix = stringResource(R.string.entry_copy_suffix)
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -125,8 +132,20 @@ fun EntryDetailScreen(
                     IconButton(onClick = { onEdit(viewModel.entryId) }) {
                         Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.action_edit))
                     }
-                    IconButton(onClick = { confirmDelete = true }) {
-                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.action_delete))
+                    IconButton(onClick = { menuOpen = true }) {
+                        Icon(Icons.Filled.MoreVert, contentDescription = stringResource(R.string.action_more))
+                    }
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_duplicate)) },
+                            leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
+                            onClick = { menuOpen = false; viewModel.duplicate(copySuffix, onDuplicated) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_delete)) },
+                            leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null) },
+                            onClick = { menuOpen = false; confirmDelete = true },
+                        )
                     }
                 },
             )

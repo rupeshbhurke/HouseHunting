@@ -71,6 +71,14 @@ fun AppNavHost(openEntryId: Long? = null) {
             EntryDetailScreen(
                 onBack = navController::popBackStack,
                 onEdit = { navController.navigate(EntryEditRoute(it)) },
+                // The copy replaces the original on the back stack and opens in the edit form,
+                // so saving lands on the copy and Back from there returns to the list.
+                onDuplicated = { copyId ->
+                    navController.navigate(EntryDetailRoute(copyId)) {
+                        popUpTo<EntryDetailRoute> { inclusive = true }
+                    }
+                    navController.navigate(EntryEditRoute(copyId))
+                },
                 onCapture = { navController.navigate(CaptureRoute(it)) },
                 onVideoNote = { navController.navigate(CaptureRoute(it, videoNote = true)) },
                 onOpenMedia = { entryId, index -> navController.navigate(MediaViewerRoute(entryId, index)) },

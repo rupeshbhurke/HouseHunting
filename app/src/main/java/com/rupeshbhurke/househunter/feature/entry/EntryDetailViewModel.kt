@@ -90,6 +90,10 @@ class EntryDetailViewModel @Inject constructor(
         viewModelScope.launch { noteRepository.delete(item) }
     }
 
+    fun duplicate(copySuffix: String, onCreated: (Long) -> Unit) {
+        viewModelScope.launch { onCreated(repository.duplicateEntry(entryId, copySuffix)) }
+    }
+
     fun delete(onDeleted: () -> Unit) {
         viewModelScope.launch {
             repository.deleteEntry(entryId)

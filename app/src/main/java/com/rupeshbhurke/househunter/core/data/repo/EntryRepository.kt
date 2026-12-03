@@ -159,6 +159,35 @@ class EntryRepository @Inject constructor(
         )
     }
 
+    /**
+     * Copies a flat for a similar one nearby: fields (minus the visit date and time), the flat's own
+     * custom fields, contacts and position. Status and rating are reset because the copy hasn't been
+     * judged yet; photos, videos and notes stay with the original because they were taken there.
+     * Returns the new flat's id.
+     */
+    suspend fun duplicateEntry(entryId: Long, copySuffix: String): Long = db.withTransaction {
+        val source = checkNotNull(entryDao.get(entryId)) { "Entry $entryId not found" }
+        val now = System.currentTimeMillis()
+        val copyId = entryDao.insert(
+            source.copy(
+                id = 0,
+                title = "${source.title} $copySuffix",
+                status = EntryStatus.TO_VISIT,
+                rating = null,
+                createdAt = now,
+                updatedAt = now,
+            ),
+        )
+        fieldDefDao.get(entryId).forEach { fieldDefDao.insert(it.copy(id = 0, entryId = copyId)) }
+        fieldValueDao.insertAll(
+            fieldValueDao.get(entryId)
+                .filter { it.fieldKey !in HouseHuntTemplate.visitKeys }
+                .map { it.copy(entryId = copyId) },
+        )
+        contactDao.get(entryId).forEach { contactDao.insert(it.copy(id = 0, entryId = copyId)) }
+        copyId
+    }
+
     suspend fun deleteEntry(entryId: Long) {
         entryDao.delete(entryId)
         mediaFiles.deleteEntryFolder(entryId)

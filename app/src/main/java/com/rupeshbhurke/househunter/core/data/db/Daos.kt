@@ -108,6 +108,9 @@ interface FieldValueDao {
     )
     fun observeByCollection(collectionId: Long): Flow<List<FieldValueEntity>>
 
+    @Query("SELECT * FROM field_values WHERE entryId = :entryId")
+    suspend fun get(entryId: Long): List<FieldValueEntity>
+
     @Query("DELETE FROM field_values WHERE entryId = :entryId")
     suspend fun deleteForEntry(entryId: Long)
 
@@ -119,6 +122,9 @@ interface FieldValueDao {
 interface ContactDao {
     @Query("SELECT * FROM contacts WHERE entryId = :entryId ORDER BY id")
     fun observe(entryId: Long): Flow<List<ContactEntity>>
+
+    @Query("SELECT * FROM contacts WHERE entryId = :entryId ORDER BY id")
+    suspend fun get(entryId: Long): List<ContactEntity>
 
     @Query(
         "SELECT c.* FROM contacts c JOIN entries e ON e.id = c.entryId WHERE e.collectionId = :collectionId",

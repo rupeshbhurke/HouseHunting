@@ -5,6 +5,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.rupeshbhurke.househunter.core.data.db.AppDatabase
+import com.rupeshbhurke.househunter.core.data.db.AttachmentEntity
+import com.rupeshbhurke.househunter.core.data.model.AttachmentKind
+import com.rupeshbhurke.househunter.core.data.model.MediaSource
 import com.rupeshbhurke.househunter.core.data.model.ContactRole
 import com.rupeshbhurke.househunter.core.data.model.EntryStatus
 import com.rupeshbhurke.househunter.core.data.model.FieldScope
@@ -235,5 +238,39 @@ class EntryRepositoryTest {
         val second = entries.getDetail(entries.createEntry(collectionId)).entry.title
         assertTrue(first, first.startsWith("Flat 1 "))
         assertTrue(second, second.startsWith("Flat 2 "))
+    }
+
+    @Test
+    fun duplicateEntry_copiesDetailsButNotTheVisitOrMedia() = runBlocking {
+        val collectionId = collections.create("Mumbai")
+        val original = entries.createEntry(collectionId)
+        entries.setLocation(original, 19.07, 72.87, 10f)
+        val ownKey = entries.addCustomField(original, "Parking", FieldType.TEXT, emptyList(), addToAll = false)
+        entries.saveEntry(
+            original, "Sunrise 402", EntryStatus.SHORTLISTED, 4,
+            mapOf(
+                Keys.PRICE to "9500000", Keys.LOCALITY to "Andheri East", ownKey to "Covered",
+                Keys.VISIT_DATE to "1700000000000", Keys.VISIT_TIME to "630",
+            ),
+        )
+        entries.addContact(original, ContactRole.AGENT, "Sharma", "98765")
+        db.attachmentDao().insert(
+            AttachmentEntity(entryId = original, kind = AttachmentKind.PHOTO, filePath = "media/x.jpg", mime = "image/jpeg", capturedAt = 0, source = MediaSource.CAPTURED),
+        )
+
+        val copy = entries.getDetail(entries.duplicateEntry(original, "(copy)"))
+
+        assertEquals("Sunrise 402 (copy)", copy.entry.title)
+        assertEquals(EntryStatus.TO_VISIT, copy.entry.status)
+        assertNull(copy.entry.rating)
+        assertEquals(19.07, copy.entry.lat!!, 0.0)
+        val values = copy.fields.filterNot { it.isBlank }.associate { it.def.key to (it.text ?: it.number.toString()) }
+        assertEquals(mapOf(Keys.PRICE to "9500000.0", Keys.LOCALITY to "Andheri East", ownKey to "Covered"), values)
+        assertEquals(FieldScope.ENTRY, copy.fields.first { it.def.key == ownKey }.scoped.scope)
+        assertEquals(listOf("Sharma"), copy.contacts.map { it.name })
+        assertTrue(copy.attachments.isEmpty())
+        // The original is untouched.
+        assertEquals(1, entries.getDetail(original).attachments.size)
+        assertEquals(1, entries.getDetail(original).contacts.size)
     }
 }
