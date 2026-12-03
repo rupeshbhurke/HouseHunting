@@ -2,6 +2,7 @@ package com.rupeshbhurke.househunter.feature.entry
 
 import android.Manifest
 import android.content.pm.PackageManager
+import android.app.Activity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -45,7 +46,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -61,6 +64,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.android.libraries.places.api.Places
+import com.google.android.libraries.places.api.model.Place
+import com.google.android.libraries.places.widget.Autocomplete
+import com.google.android.libraries.places.widget.model.AutocompleteActivityMode
+import com.rupeshbhurke.househunter.BuildConfig
 import com.rupeshbhurke.househunter.R
 import com.rupeshbhurke.househunter.core.data.db.ContactEntity
 import com.rupeshbhurke.househunter.core.data.db.EntryEntity
@@ -72,6 +80,7 @@ import com.rupeshbhurke.househunter.core.data.repo.FieldEntry
 import com.rupeshbhurke.househunter.core.util.Coordinates
 import com.rupeshbhurke.househunter.core.util.FieldFormat
 import com.rupeshbhurke.househunter.core.util.LatLng
+import com.rupeshbhurke.househunter.core.util.MAPS_PLACEHOLDER_KEY
 import com.rupeshbhurke.househunter.core.util.MapActions
 import com.rupeshbhurke.househunter.ui.components.RatingStars
 import com.rupeshbhurke.househunter.ui.components.locationSummary
@@ -102,6 +111,25 @@ fun EntryEditScreen(
             ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
         }
         if (granted) viewModel.captureLocation() else permissionLauncher.launch(locationPermissions)
+    }
+    val placeLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val data = result.data
+        if (result.resultCode == Activity.RESULT_OK && data != null) {
+            Autocomplete.getPlaceFromIntent(data).location?.let {
+                viewModel.setManualLocation(LatLng(it.latitude, it.longitude))
+            }
+        }
+    }
+    // Places needs a real key, so without one the button is left out rather than failing on tap.
+    val onSearchPlace: (() -> Unit)? = if (BuildConfig.MAPS_API_KEY == MAPS_PLACEHOLDER_KEY) {
+        null
+    } else {
+        {
+            if (!Places.isInitialized()) Places.initializeWithNewPlacesApiEnabled(context, BuildConfig.MAPS_API_KEY)
+            placeLauncher.launch(
+                Autocomplete.IntentBuilder(AutocompleteActivityMode.OVERLAY, listOf(Place.Field.LOCATION)).build(context),
+            )
+        }
     }
     val dirty = state?.dirty == true
     val requestBack = { if (dirty) dialog = EditDialog.Discard else onDone() }
@@ -169,6 +197,7 @@ fun EntryEditScreen(
                     status = locationStatus,
                     onCapture = onCapture,
                     onEnterCoordinates = { dialog = EditDialog.EnterCoordinates },
+                    onSearchPlace = onSearchPlace,
                     onClear = viewModel::clearLocation,
                 )
             }
@@ -331,6 +360,7 @@ private fun FieldInput(field: FieldEntry, value: String, onValueChange: (String)
                 onRate = { onValueChange(it?.toString().orEmpty()) },
             )
         }
+        FieldType.TIME -> TimeInput(def.key, def.label, value.toIntOrNull(), onValueChange)
         FieldType.DATE -> {
             var picking by rememberSaveable(def.key) { mutableStateOf(false) }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -362,6 +392,43 @@ private fun FieldInput(field: FieldEntry, value: String, onValueChange: (String)
                 ) { DatePicker(state = pickerState) }
             }
         }
+    }
+}
+
+/** Minutes after midnight, entered with the Material clock picker. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun TimeInput(key: String, label: String, minutes: Int?, onValueChange: (String) -> Unit) {
+    var picking by rememberSaveable(key) { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = { picking = true }) {
+                Text(minutes?.let(FieldFormat::time) ?: stringResource(R.string.edit_pick_time))
+            }
+            if (minutes != null) {
+                IconButton(onClick = { onValueChange("") }) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.action_clear))
+                }
+            }
+        }
+    }
+    if (picking) {
+        val pickerState = rememberTimePickerState(
+            initialHour = minutes?.div(60) ?: 10,
+            initialMinute = minutes?.rem(60) ?: 0,
+        )
+        AlertDialog(
+            onDismissRequest = { picking = false },
+            text = { TimePicker(state = pickerState) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onValueChange((pickerState.hour * 60 + pickerState.minute).toString())
+                    picking = false
+                }) { Text(stringResource(R.string.action_save)) }
+            },
+            dismissButton = { TextButton(onClick = { picking = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
     }
 }
 
@@ -506,6 +573,7 @@ private fun LocationSection(
     status: LocationStatus,
     onCapture: () -> Unit,
     onEnterCoordinates: () -> Unit,
+    onSearchPlace: (() -> Unit)?,
     onClear: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -551,6 +619,7 @@ private fun LocationSection(
                         modifier = Modifier.padding(start = if (fetching) 8.dp else 0.dp),
                     )
                 }
+                onSearchPlace?.let { OutlinedButton(onClick = it) { Text(stringResource(R.string.location_search_place)) } }
                 OutlinedButton(onClick = onEnterCoordinates) { Text(stringResource(R.string.location_enter)) }
                 if (lat != null && lng != null) {
                     TextButton(onClick = { MapActions.open(context, lat, lng, entry.title) }) {

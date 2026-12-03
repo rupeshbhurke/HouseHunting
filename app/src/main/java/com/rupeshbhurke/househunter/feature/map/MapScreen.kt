@@ -80,14 +80,15 @@ import com.rupeshbhurke.househunter.core.data.model.EntryStatus
 import com.rupeshbhurke.househunter.core.data.model.NearFilter
 import com.rupeshbhurke.househunter.core.data.repo.EntrySummary
 import com.rupeshbhurke.househunter.core.util.FieldFormat
+import com.rupeshbhurke.househunter.core.util.MAPS_PLACEHOLDER_KEY
 import com.rupeshbhurke.househunter.core.util.Geo
 import com.rupeshbhurke.househunter.ui.components.StatusChip
 
-private const val PLACEHOLDER_KEY = "DEFAULT_API_KEY"
 private const val MIN_RADIUS_KM = 0.5f
 private const val MAX_RADIUS_KM = 20f
 
 private fun statusHue(status: EntryStatus) = when (status) {
+    EntryStatus.TO_VISIT -> BitmapDescriptorFactory.HUE_YELLOW
     EntryStatus.NEW -> BitmapDescriptorFactory.HUE_AZURE
     EntryStatus.SHORTLISTED -> BitmapDescriptorFactory.HUE_GREEN
     EntryStatus.VISIT_AGAIN -> BitmapDescriptorFactory.HUE_ORANGE
@@ -117,7 +118,7 @@ fun MapScreen(
     val points by viewModel.referencePoints.collectAsStateWithLifecycle()
     val locating by viewModel.locating.collectAsStateWithLifecycle()
     val near = filter.near
-    val keyMissing = BuildConfig.MAPS_API_KEY == PLACEHOLDER_KEY
+    val keyMissing = BuildConfig.MAPS_API_KEY == MAPS_PLACEHOLDER_KEY
 
     var selectedId by rememberSaveable { mutableStateOf<Long?>(null) }
     var mapLoaded by remember { mutableStateOf(false) }

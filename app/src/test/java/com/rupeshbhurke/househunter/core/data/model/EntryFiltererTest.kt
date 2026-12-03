@@ -160,4 +160,54 @@ class EntryFiltererTest {
         assertEquals(listOf(2L, 1L, 3L, 4L), ids(EntryFilter(sort = SortOption.PRICE_HIGH)))
         assertEquals(listOf(1L, 2L, 3L, 4L), ids(EntryFilter(sort = SortOption.RATING)))
     }
+
+    private fun planned(id: Long, date: Double?, minutes: Double? = null, locality: String? = null) = row(
+        id,
+        extra = buildMap {
+            date?.let { put(HouseHuntTemplate.Keys.VISIT_DATE, FieldValueEntity(id, HouseHuntTemplate.Keys.VISIT_DATE, numValue = it)) }
+            minutes?.let { put(HouseHuntTemplate.Keys.VISIT_TIME, FieldValueEntity(id, HouseHuntTemplate.Keys.VISIT_TIME, numValue = it)) }
+            locality?.let { put(HouseHuntTemplate.Keys.LOCALITY, FieldValueEntity(id, HouseHuntTemplate.Keys.LOCALITY, textValue = it)) }
+        },
+    )
+
+    @Test
+    fun visitSort_ordersByDateThenTimeWithUnplannedLast() {
+        val day = 86_400_000.0
+        val rows = listOf(
+            planned(1, date = 2 * day, minutes = 600.0),
+            planned(2, date = null),
+            planned(3, date = day, minutes = 900.0),
+            planned(4, date = day, minutes = 540.0),
+            planned(5, date = day),
+        )
+        val ids = EntryFilterer.apply(rows, EntryFilter(sort = SortOption.VISIT)).map { it.entry.id }
+        assertEquals(listOf(5L, 4L, 3L, 1L, 2L), ids)
+    }
+
+    @Test
+    fun groupByLocality_mergesSpellingsSortsAToZAndPutsUnknownLast() {
+        val rows = listOf(
+            planned(1, null, locality = "Thane West"),
+            planned(2, null),
+            planned(3, null, locality = "andheri  east"),
+            planned(4, null, locality = "thane west "),
+            planned(5, null, locality = "Andheri East"),
+        )
+        val groups = EntryFilterer.groupByLocality(rows).map { (name, list) -> name to list.map { it.entry.id } }
+        assertEquals(
+            listOf("andheri east" to listOf(3L, 5L), "Thane West" to listOf(1L, 4L), null to listOf(2L)),
+            groups,
+        )
+    }
+
+    @Test
+    fun planVisits_showsFlatsStillToSeeAndIsNotCountedAsGrouping() {
+        val plan = EntryFilter.PLAN_VISITS
+        assertEquals(setOf(EntryStatus.TO_VISIT, EntryStatus.VISIT_AGAIN), plan.statuses)
+        assertEquals(1, plan.activeCount)
+        val cleared = plan.cleared()
+        assertTrue(cleared.groupByLocality)
+        assertEquals(SortOption.VISIT, cleared.sort)
+        assertFalse(cleared.isActive)
+    }
 }

@@ -47,3 +47,6 @@ object MapActions {
         }
     }
 }
+
+/** The value secrets.defaults.properties gives MAPS_API_KEY when no real key is configured. */
+const val MAPS_PLACEHOLDER_KEY = "DEFAULT_API_KEY"

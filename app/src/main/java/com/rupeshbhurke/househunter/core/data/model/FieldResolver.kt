@@ -38,7 +38,7 @@ object FieldResolver {
     /** Fields grouped for display, keeping the template's group order and putting "Other" last. */
     fun <T> groupInOrder(items: List<T>, groupOf: (T) -> String): List<Pair<String, List<T>>> {
         val grouped = items.groupBy(groupOf)
-        val order = listOf(FieldDef.GROUP_BASICS, FieldDef.GROUP_MONEY, FieldDef.GROUP_EVALUATION)
+        val order = FieldDef.GROUP_ORDER
         val known = order.filter { it in grouped }
         val custom = grouped.keys.filter { it !in order && it != FieldDef.GROUP_OTHER }
         val other = if (FieldDef.GROUP_OTHER in grouped) listOf(FieldDef.GROUP_OTHER) else emptyList()

@@ -13,6 +13,7 @@ Legend: ⬜ not started · 🟡 in progress · ✅ done (approved) · ⏸ awaiti
 | M5 — Import (gallery + share sheet) | ✅ done | `m5-import` |
 | M6 — Search, filter & compare | ✅ done | `m6-search-compare` |
 | M7 — Map view & "near a location" search | ⏸ built; needs your API key to verify the map | `m7-map-near-search` |
+| M7.5 — Plan visits & more fields | ✅ done | `m7.5-plan-visits` |
 | M8 — Export / share | ⬜ | `m8-export` |
 | M9 — Google Drive backup & restore | ⬜ | `m9-drive-backup` |
 
@@ -61,9 +62,13 @@ While house hunting it is hard to keep track of each flat you see. Your own phot
 | `EntrySearch` (FTS4) | entryId, content — every searchable string for an entry |
 
 Fields in the House Hunt template:
-- **Basics:** address, society, BHK, floor, area sq ft, facing
-- **Money:** rent/price, deposit, maintenance, brokerage
-- **Evaluation:** pros, cons, visit date (status and rating are columns on `Entry`)
+- **Listing:** source, listing link, buy/rent, negotiable
+- **Locality:** address, locality, nearest station, walk to station (min)
+- **Basics:** society, BHK, floor, area sq ft, area type, facing, bathrooms, balconies, furnishing, parking
+- **Building:** scheme (Regular/SRA/MHADA/Society redevelopment), flat type (Free sale/Rehab), year, total floors, possession and its date, ownership, RERA ID, OC, CC, lift
+- **Money:** price from, price to, rent/price, deposit, maintenance, brokerage
+- **Visit checks:** water supply, water pressure, seepage, light & ventilation, noise, mobile signal, power backup
+- **Evaluation:** pros, cons, visit date, visit time (status and rating are columns on `Entry`)
 
 **Field rules**
 - Every field is optional. Only the title is auto-filled (e.g. "Flat 3 – 15 Nov"), and you can edit it.
@@ -168,6 +173,20 @@ Fields in the House Hunt template:
 - [ ] **Needs your Google Maps API key to verify:** map tiles, pins and the circle, long-press to drop a pin, and place search
 
 > To enable: put `MAPS_API_KEY=...` in `secrets.properties` (see README). Enable **Maps SDK for Android** and **Places API (New)**, and restrict the key to this app's package and signing SHA-1.
+
+### M7.5 — Plan visits & more fields ✅
+Added after M7 so flats can be entered and planned before a visit, using the columns of your own spreadsheet and the fields that the big listing sites and buyer checklists use.
+- [x] New template fields (see "Fields in the House Hunt template"): Station, Locality, Price from/to, Flat type (Free sale/Rehab), Scheme (incl. SRA, MHADA), Year, plus listing, building and visit-check fields. Adding them needed no database change
+- [x] New status **To visit** (first in the list, yellow pin on the map)
+- [x] New field type **Time**, used for the visit time; it has a clock picker
+- [x] Set a flat's location before going: **Search a place** in the edit form (needs the Maps key; hidden without it) or Enter coordinates
+- [x] **Group by locality** switch in the filter sheet; the list shows a header per locality with a count
+- [x] **Plan visits** button on the list: shows To visit and Visit again flats, soonest visit first, grouped by locality
+- [x] **Duplicate** a flat (⋮ menu): copies fields, the flat's own custom fields, contacts and location; resets status to To visit and clears rating, visit date and time; photos, videos and notes stay with the original. The copy opens in the edit form
+- [x] Unit tests for the visit sort, locality grouping and time display; instrumented test for duplicate (34 pass)
+- [x] Emulator walkthrough: new groups, time picker, duplicate, plan visits
+
+> Decisions in M7.5: one row of your sheet is one flat, so there is no separate "Locality" or "Project" record. A locality is a text field, and grouping merges spellings that differ only in capital letters or spaces. "Price from/to" is the range quoted for that flat; "Rent / price" stays the final or agreed price. Visit time has no filter, because the visit date already filters by day.
 
 ### M8 — Export / share ⬜
 - [ ] PDF summary (fields, contacts, thumbnails, notes, map link)

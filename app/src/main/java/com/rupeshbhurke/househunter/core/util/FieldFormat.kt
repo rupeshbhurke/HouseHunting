@@ -4,6 +4,7 @@ import com.rupeshbhurke.househunter.core.data.model.FieldType
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.Instant
+import java.time.LocalTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -36,6 +37,11 @@ object FieldFormat {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale)
             .format(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC))
 
+    /** A time of day stored as minutes after midnight, e.g. "10:30 AM" (style follows the locale). */
+    fun time(minutes: Int, locale: Locale = Locale.getDefault()): String =
+        DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+            .format(LocalTime.of((minutes / 60).coerceIn(0, 23), minutes % 60))
+
     /** "1:05" for 65 seconds, "1:02:03" past an hour. */
     fun duration(millis: Long): String {
         val total = millis / 1_000
@@ -55,6 +61,7 @@ object FieldFormat {
         FieldType.NUMBER -> number?.let(::number)
         FieldType.MONEY -> number?.let(::money)
         FieldType.DATE -> number?.let { date(it.toLong()) }
+        FieldType.TIME -> number?.let { time(it.toInt()) }
         FieldType.RATING -> number?.let { "★ ${it.toInt()}/5" }
         else -> text?.takeIf { it.isNotBlank() }
     }

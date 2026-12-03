@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.CompareArrows
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.outlined.EventNote
 import androidx.compose.material.icons.outlined.Apartment
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -60,6 +61,8 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.rupeshbhurke.househunter.R
 import com.rupeshbhurke.househunter.core.data.db.ReferencePointEntity
+import com.rupeshbhurke.househunter.core.data.model.EntryFilter
+import com.rupeshbhurke.househunter.core.data.model.EntryFilterer
 import com.rupeshbhurke.househunter.core.data.repo.EntrySummary
 import com.rupeshbhurke.househunter.core.data.repo.ReferencePointRepository
 import com.rupeshbhurke.househunter.core.util.FieldFormat
@@ -127,6 +130,9 @@ fun EntryListScreen(
                             Icon(Icons.Filled.CompareArrows, contentDescription = stringResource(R.string.list_compare))
                         }
                     } else {
+                        IconButton(onClick = { viewModel.setFilter(EntryFilter.PLAN_VISITS) }) {
+                            Icon(Icons.Outlined.EventNote, contentDescription = stringResource(R.string.list_plan_visits))
+                        }
                         IconButton(onClick = { onOpenMap(viewModel.collectionId) }) {
                             Icon(Icons.Filled.Map, contentDescription = stringResource(R.string.list_map))
                         }
@@ -185,22 +191,39 @@ fun EntryListScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(current.visible, key = { it.entry.id }) { summary ->
-                        val id = summary.entry.id
-                        EntryCard(
-                            summary = summary,
-                            distances = ReferencePointRepository.distances(summary.entry, points),
-                            selecting = selecting,
-                            selected = id in selected,
-                            onClick = {
-                                when {
-                                    !selecting -> onOpenEntry(id)
-                                    id in selected -> selected = selected - id
-                                    selected.size < MAX_COMPARE -> selected = selected + id
-                                }
-                            },
-                            onLongClick = { if (!selecting) selected = listOf(id) },
-                        )
+                    val sections = if (filter.groupByLocality) {
+                        EntryFilterer.groupByLocality(current.visible)
+                    } else {
+                        listOf(null to current.visible)
+                    }
+                    sections.forEach { (locality, rows) ->
+                        if (filter.groupByLocality) {
+                            item(key = "locality-${locality.orEmpty()}") {
+                                Text(
+                                    "${locality ?: stringResource(R.string.list_no_locality)} · ${rows.size}",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.padding(top = 4.dp),
+                                )
+                            }
+                        }
+                        items(rows, key = { it.entry.id }) { summary ->
+                            val id = summary.entry.id
+                            EntryCard(
+                                summary = summary,
+                                distances = ReferencePointRepository.distances(summary.entry, points),
+                                selecting = selecting,
+                                selected = id in selected,
+                                onClick = {
+                                    when {
+                                        !selecting -> onOpenEntry(id)
+                                        id in selected -> selected = selected - id
+                                        selected.size < MAX_COMPARE -> selected = selected + id
+                                    }
+                                },
+                                onLongClick = { if (!selecting) selected = listOf(id) },
+                            )
+                        }
                     }
                 }
             }

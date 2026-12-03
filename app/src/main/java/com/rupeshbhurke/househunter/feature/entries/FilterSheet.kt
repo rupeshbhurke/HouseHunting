@@ -23,6 +23,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -86,6 +87,10 @@ fun FilterSheet(
                     }
                 }
             }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.filters_group_locality), style = MaterialTheme.typography.labelLarge, modifier = Modifier.weight(1f))
+                Switch(checked = filter.groupByLocality, onCheckedChange = { onChange(filter.copy(groupByLocality = it)) })
+            }
             filter.near?.let { near ->
                 Section(R.string.filters_near) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -117,7 +122,7 @@ fun FilterSheet(
                 RatingStars(filter.minRating, size = 32.dp, onRate = { onChange(filter.copy(minRating = it)) })
             }
 
-            FieldResolver.groupInOrder(fields) { it.group }.forEach { (group, defs) ->
+            FieldResolver.groupInOrder(fields.filter { it.type != FieldType.TIME }) { it.group }.forEach { (group, defs) ->
                 Text(group, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
                 defs.forEach { def ->
                     FieldFilterEditor(
@@ -140,6 +145,7 @@ private fun SortOption.labelRes() = when (this) {
     SortOption.PRICE_HIGH -> R.string.sort_price_high
     SortOption.RATING -> R.string.sort_rating
     SortOption.DISTANCE -> R.string.sort_distance
+    SortOption.VISIT -> R.string.sort_visit
 }
 
 @Composable
@@ -172,6 +178,8 @@ private fun FieldFilterEditor(
                     }
                 }
             }
+            // Visit time is for ordering a day's visits; the visit date already filters by day.
+            FieldType.TIME -> Unit
             FieldType.DATE -> {
                 val range = current as? FieldFilter.Range
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {

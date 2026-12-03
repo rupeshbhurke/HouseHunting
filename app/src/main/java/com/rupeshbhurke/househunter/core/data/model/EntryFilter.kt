@@ -37,7 +37,7 @@ sealed interface FieldFilter {
     }
 }
 
-enum class SortOption { RECENT, PRICE_LOW, PRICE_HIGH, RATING, DISTANCE }
+enum class SortOption { RECENT, PRICE_LOW, PRICE_HIGH, RATING, DISTANCE, VISIT }
 
 /**
  * Flats near a point. With a [radiusKm], flats without a position (or farther away) are left out;
@@ -63,6 +63,8 @@ data class EntryFilter(
     val fields: Map<String, FieldFilter> = emptyMap(),
     val sort: SortOption = SortOption.RECENT,
     val near: NearFilter? = null,
+    /** Like the sort, a way of showing the flats rather than a condition, so it is not counted as a filter. */
+    val groupByLocality: Boolean = false,
 ) {
     /** How many separate conditions are set (sorting does not count). */
     val activeCount: Int
@@ -77,8 +79,20 @@ data class EntryFilter(
     fun withField(key: String, filter: FieldFilter?): EntryFilter =
         copy(fields = if (filter == null || filter.isEmpty) fields - key else fields + (key to filter))
 
-    /** Keeps the sort order but drops every condition. */
-    fun cleared(): EntryFilter = EntryFilter(sort = if (sort == SortOption.DISTANCE) SortOption.RECENT else sort)
+    /** Keeps the sort order and grouping but drops every condition. */
+    fun cleared(): EntryFilter = EntryFilter(
+        sort = if (sort == SortOption.DISTANCE) SortOption.RECENT else sort,
+        groupByLocality = groupByLocality,
+    )
+
+    companion object {
+        /** Flats still to be seen, soonest visit first, grouped by locality so nearby ones can share a trip. */
+        val PLAN_VISITS = EntryFilter(
+            statuses = setOf(EntryStatus.TO_VISIT, EntryStatus.VISIT_AGAIN),
+            sort = SortOption.VISIT,
+            groupByLocality = true,
+        )
+    }
 }
 
 object EntryFilterer {
@@ -110,6 +124,35 @@ object EntryFilterer {
         SortOption.PRICE_HIGH -> rows.sortedWith(descendingNullsLast { it.price })
         SortOption.RATING -> rows.sortedWith(descendingNullsLast { it.entry.rating })
         SortOption.DISTANCE -> if (near == null) rows else rows.sortedWith(compareBy(nullsLast()) { near.distanceKm(it) })
+        SortOption.VISIT -> rows.sortedWith(compareBy(nullsLast()) { visitMoment(it) })
+    }
+
+    /** Visit date plus time of day, in minutes; a visit without a time sorts at the start of its day. */
+    private fun visitMoment(row: EntrySummary): Double? {
+        val date = row.values[HouseHuntTemplate.Keys.VISIT_DATE]?.numValue ?: return null
+        val minutes = row.values[HouseHuntTemplate.Keys.VISIT_TIME]?.numValue ?: 0.0
+        return date / 60_000 + minutes
+    }
+
+    /**
+     * Splits rows into locality groups, A to Z with flats without a locality last, keeping the
+     * existing order inside each group. Spelling differences in case and spacing are merged,
+     * and the group takes the first spelling it meets.
+     */
+    fun groupByLocality(rows: List<EntrySummary>): List<Pair<String?, List<EntrySummary>>> {
+        fun localityOf(row: EntrySummary) =
+            row.values[HouseHuntTemplate.Keys.LOCALITY]?.textValue?.trim()?.replace(Regex("\\s+"), " ")?.takeIf { it.isNotEmpty() }
+        val groups = LinkedHashMap<String?, MutableList<EntrySummary>>()
+        val names = HashMap<String, String>()
+        for (row in rows) {
+            val name = localityOf(row)
+            val key = name?.lowercase()
+            if (key != null) names.putIfAbsent(key, name)
+            groups.getOrPut(key) { mutableListOf() } += row
+        }
+        return groups.entries
+            .sortedWith(compareBy(nullsLast()) { it.key })
+            .map { (key, list) -> key?.let(names::getValue) to list }
     }
 
     /** Highest first, with flats that have no value at the end (reversing nullsLast would put them first). */

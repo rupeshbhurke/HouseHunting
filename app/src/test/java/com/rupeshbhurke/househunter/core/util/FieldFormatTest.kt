@@ -75,4 +75,11 @@ class FieldFormatTest {
         assertEquals("919876543210", ContactActions.whatsAppNumber("+91 98765-43210"))
         assertEquals("447911123456", ContactActions.whatsAppNumber("+44 7911 123456"))
     }
+
+    @Test
+    fun time_showsMinutesAfterMidnightAsAClockTime() {
+        assertEquals("10:30 AM", FieldFormat.time(630, java.util.Locale.US).replace(' ', ' '))
+        assertEquals("09:05", FieldFormat.time(545, java.util.Locale.UK))
+        assertEquals("09:05", FieldFormat.editable(FieldType.TIME, null, 545.0).let { FieldFormat.time(it.toInt(), java.util.Locale.UK) })
+    }
 }

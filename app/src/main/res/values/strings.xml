@@ -7,6 +7,9 @@
     <string name="action_save">Save</string>
     <string name="action_delete">Delete</string>
     <string name="action_edit">Edit</string>
+    <string name="action_duplicate">Duplicate</string>
+    <string name="entry_copy_suffix">(copy)</string>
+    <string name="edit_pick_time">Pick a time</string>
     <string name="action_add">Add</string>
     <string name="action_create">Create</string>
     <string name="action_rename">Rename</string>
@@ -71,6 +74,10 @@
     <!-- Map and near search -->
     <string name="list_map">Map</string>
     <string name="sort_distance">Nearest first</string>
+    <string name="sort_visit">Visit: soonest first</string>
+    <string name="filters_group_locality">Group by locality</string>
+    <string name="list_no_locality">No locality</string>
+    <string name="list_plan_visits">Plan visits</string>
     <string name="filters_near">Near</string>
     <string name="filters_near_within">%1$s, within %2$.1f km</string>
     <string name="location_distance_to">%1$s from %2$s</string>
@@ -114,11 +121,12 @@
 
     <!-- Location -->
     <string name="location_title">Location</string>
-    <string name="location_not_set">No location yet. Capture it while you\'re at the flat.</string>
+    <string name="location_not_set">No location yet. Capture it at the flat, or enter it before you go.</string>
     <string name="location_capture">Capture location</string>
     <string name="location_update">Update location</string>
     <string name="location_fetching">Getting location…</string>
     <string name="location_enter">Enter coordinates</string>
+    <string name="location_search_place">Search a place</string>
     <string name="location_open_maps">Open in Maps</string>
     <string name="location_manual">entered manually</string>
     <string name="location_enter_title">Enter coordinates</string>
@@ -220,6 +228,8 @@
     <string name="field_type_enum">Choice</string>
     <string name="field_type_rating">Rating</string>
     <string name="field_type_date">Date</string>
+    <string name="field_type_time">Time</string>
+    <string name="status_to_visit">To visit</string>
     <string name="status_new">New</string>
     <string name="status_shortlisted">Shortlisted</string>
     <string name="status_visit_again">Visit again</string>
