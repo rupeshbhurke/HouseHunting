@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.rupeshbhurke.househunter.feature.backup.BackupScreen
 import com.rupeshbhurke.househunter.feature.capture.CaptureScreen
 import com.rupeshbhurke.househunter.feature.collections.CollectionsScreen
 import com.rupeshbhurke.househunter.feature.compare.CompareScreen
@@ -21,6 +22,9 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data object CollectionsRoute
+
+@Serializable
+data object BackupRoute
 
 @Serializable
 data class EntryListRoute(val collectionId: Long)
@@ -55,7 +59,13 @@ fun AppNavHost(openEntryId: Long? = null) {
     }
     NavHost(navController = navController, startDestination = CollectionsRoute) {
         composable<CollectionsRoute> {
-            CollectionsScreen(onOpenCollection = { navController.navigate(EntryListRoute(it)) })
+            CollectionsScreen(
+                onOpenCollection = { navController.navigate(EntryListRoute(it)) },
+                onOpenBackup = { navController.navigate(BackupRoute) },
+            )
+        }
+        composable<BackupRoute> {
+            BackupScreen(onBack = navController::popBackStack)
         }
         composable<EntryListRoute> {
             EntryListScreen(

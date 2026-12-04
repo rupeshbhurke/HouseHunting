@@ -21,6 +21,22 @@ Kotlin · Jetpack Compose (Material 3) · Hilt · Room · Navigation Compose · 
    restrict the key to this app (package `com.rupeshbhurke.househunter` plus your signing certificate's
    SHA-1) and to those two APIs. Without a key everything else works; the map shows a notice and place
    search is unavailable.
+4. *(Needed for Google Drive backup)* Register the app with Google once. Nothing goes in the repo:
+   Google recognises the app by its package name and signing certificate.
+   1. In [Google Cloud Console](https://console.cloud.google.com/), pick or create a project and
+      enable the **Google Drive API** (APIs & Services → Library).
+   2. Set up the **OAuth consent screen** (Google Auth Platform → Branding): user type *External*,
+      app name "House Hunter", your email. Under **Audience**, leave it in *Testing* and add your
+      Google account as a **test user**.
+   3. Under **Clients**, create an OAuth client of type **Android**: package
+      `com.rupeshbhurke.househunter`, plus the SHA-1 of the certificate that signs your build. For
+      debug builds, get it with
+      `keytool -list -v -keystore ~/.android/debug.keystore -alias androiddebugkey -storepass android`.
+      A release build signed with a different key needs a second Android client with that key's SHA-1.
+
+   The app only asks for the `drive.file` scope, so it can see the files it creates in a
+   "House Hunter Backup" folder and nothing else in your Drive. Until these steps are done, the
+   Backup screen says the app isn't set up for Google Drive yet; everything else works.
 
 ## Build & test
 ```bash

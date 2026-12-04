@@ -15,7 +15,7 @@ Legend: ⬜ not started · 🟡 in progress · ✅ done (approved) · ⏸ awaiti
 | M7 — Map view & "near a location" search | ⏸ built; needs your API key to verify the map | `m7-map-near-search` |
 | M7.5 — Plan visits & more fields | ✅ done | `m7.5-plan-visits` |
 | M8 — Export / share | ✅ done | `m8-export` |
-| M9 — Google Drive backup & restore | ⬜ | `m9-drive-backup` |
+| M9 — Google Drive backup & restore | ⏸ built; needs your Google Cloud setup to verify | `m9-drive-backup` |
 
 ---
 
@@ -197,12 +197,18 @@ Added after M7 so flats can be entered and planned before a visit, using the col
 
 > Decisions in M8: the PDF is drawn with Android's built-in `PdfDocument`, so no new library. Export files go in a private cache folder that only the share sheet can read; each export deletes the previous one so old copies don't pile up.
 
-### M9 — Google Drive backup & restore ⬜
-- [ ] Google sign-in, `drive.file` scope
-- [ ] Back up DB snapshot + incremental media to a "House Hunter Backup" folder
-- [ ] Manual + scheduled (Wi-Fi only) backups via WorkManager
-- [ ] Restore on a new device
-- [ ] *You:* Google Cloud OAuth client + Drive API enabled
+### M9 — Google Drive backup & restore ⏸
+- [x] Google sign-in with only the `drive.file` scope (the app sees just the files it creates)
+- [x] Backup screen (cloud icon on the home screen): last backup time, errors in plain words, "Back up now", daily switch, "Restore from Drive"
+- [x] Backup to a "House Hunter Backup" folder: uploads only new photos/videos/recordings, then a database snapshot, then removes files the phone no longer has; the folder always holds a complete backup even if the upload stops halfway
+- [x] "Back up now" runs in the background (keeps going if you leave the screen); the daily backup runs only on Wi-Fi with a healthy battery and retries on a dropped connection
+- [x] Restore: downloads into a holding folder, checks the database (not damaged, not from a newer app version), and only then replaces the phone's data and restarts the app; if anything fails first, the phone's data is untouched
+- [x] Safety: file paths coming back from Drive are checked so a bad entry can't write outside the media folder
+- [x] Unit tests for what to upload/delete and the path check; instrumented tests for the database snapshot (37 pass)
+- [x] Emulator: Backup screen, Google's sign-in screen opens, cancelling it doesn't crash
+- [ ] **Needs your Google Cloud setup to verify** (README → Setup step 4): a real backup and restore with your Google account
+
+> Decisions in M9: Drive is called directly over HTTPS rather than through Google's large Drive client library. The database is backed up as a file copy taken while writes are paused, so it is always a consistent moment. No client ID or secret is stored in the app.
 
 ### Later (not in v1)
 "Ideas / Journal" template (same core, different fields), tags, multi-device sync.
