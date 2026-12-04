@@ -29,6 +29,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material.icons.filled.CloudUpload
+import androidx.compose.material.icons.outlined.Info
+import com.rupeshbhurke.househunter.BuildConfig
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -50,6 +52,7 @@ private sealed interface CollectionDialog {
     data object Create : CollectionDialog
     data class Rename(val item: CollectionWithCount) : CollectionDialog
     data class Delete(val item: CollectionWithCount) : CollectionDialog
+    data object About : CollectionDialog
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,6 +70,9 @@ fun CollectionsScreen(
             TopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
+                    IconButton(onClick = { dialog = CollectionDialog.About }) {
+                        Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.about_open))
+                    }
                     IconButton(onClick = onOpenBackup) {
                         Icon(Icons.Filled.CloudUpload, contentDescription = stringResource(R.string.backup_open))
                     }
@@ -138,8 +144,33 @@ fun CollectionsScreen(
                 TextButton(onClick = { dialog = null }) { Text(stringResource(R.string.action_cancel)) }
             },
         )
+        CollectionDialog.About -> AboutDialog(onDismiss = { dialog = null })
         null -> Unit
     }
+}
+
+/** Version comes from the build, so the dialog always names the APK that is actually installed. */
+@Composable
+private fun AboutDialog(onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.app_name)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.about_version, BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(stringResource(R.string.about_body), style = MaterialTheme.typography.bodyMedium)
+                Text(
+                    stringResource(R.string.about_source),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.about_close)) } },
+    )
 }
 
 @Composable

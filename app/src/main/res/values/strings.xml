@@ -268,4 +268,9 @@
     <string name="backup_error_too_new">That backup was made by a newer version of the app. Update the app first.</string>
     <string name="backup_error_damaged">The backup file is damaged, so nothing was changed.</string>
     <string name="backup_error_needs_sign_in">The daily backup needs you to sign in again. Tap \"Back up now\".</string>
+    <string name="about_open">About</string>
+    <string name="about_version">Version %1$s (build %2$d)</string>
+    <string name="about_body">Keep track of every flat you see: its location, photos, videos and notes, all in one place. Plan visits by locality, compare flats, share them as PDF and back them up to Google Drive.</string>
+    <string name="about_source">github.com/rupeshbhurke/HouseHunting</string>
+    <string name="about_close">Close</string>
 </resources>
