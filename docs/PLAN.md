@@ -14,7 +14,7 @@ Legend: ⬜ not started · 🟡 in progress · ✅ done (approved) · ⏸ awaiti
 | M6 — Search, filter & compare | ✅ done | `m6-search-compare` |
 | M7 — Map view & "near a location" search | ⏸ built; needs your API key to verify the map | `m7-map-near-search` |
 | M7.5 — Plan visits & more fields | ✅ done | `m7.5-plan-visits` |
-| M8 — Export / share | ⬜ | `m8-export` |
+| M8 — Export / share | ✅ done | `m8-export` |
 | M9 — Google Drive backup & restore | ⬜ | `m9-drive-backup` |
 
 ---
@@ -188,10 +188,14 @@ Added after M7 so flats can be entered and planned before a visit, using the col
 
 > Decisions in M7.5: one row of your sheet is one flat, so there is no separate "Locality" or "Project" record. A locality is a text field, and grouping merges spellings that differ only in capital letters or spaces. "Price from/to" is the range quoted for that flat; "Rent / price" stays the final or agreed price. Visit time has no filter, because the visit date already filters by day.
 
-### M8 — Export / share ⬜
-- [ ] PDF summary (fields, contacts, thumbnails, notes, map link)
-- [ ] ZIP (PDF + all media)
-- [ ] Share via Android share sheet
+### M8 — Export / share ✅
+- [x] PDF summary: status, rating, position and distances to saved places, every filled-in field by group, contacts, notes (text, plus a line for each audio/video note), a Google Maps link, and up to 12 photo/video thumbnails (turned upright)
+- [x] ZIP: the PDF plus every photo, video and note recording under `media/`
+- [x] Both from the flat's ⋮ menu, sent through the Android share sheet (WhatsApp, Gmail, Drive…)
+- [x] Unit tests for the report contents and file name
+- [x] Emulator walkthrough: PDF and ZIP exported, PDF checked page by page, ZIP contents listed
+
+> Decisions in M8: the PDF is drawn with Android's built-in `PdfDocument`, so no new library. Export files go in a private cache folder that only the share sheet can read; each export deletes the previous one so old copies don't pile up.
 
 ### M9 — Google Drive backup & restore ⬜
 - [ ] Google sign-in, `drive.file` scope

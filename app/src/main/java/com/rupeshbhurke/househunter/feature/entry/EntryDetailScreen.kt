@@ -18,6 +18,8 @@ import androidx.compose.material.icons.automirrored.filled.Chat
 import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.FolderZip
+import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PhotoCamera
@@ -63,7 +65,9 @@ import com.rupeshbhurke.househunter.core.data.repo.EntryDetail
 import com.rupeshbhurke.househunter.core.data.repo.FieldEntry
 import com.rupeshbhurke.househunter.core.data.repo.NoteItem
 import com.rupeshbhurke.househunter.core.data.repo.ReferencePointRepository
+import com.rupeshbhurke.househunter.core.export.ReportLabels
 import com.rupeshbhurke.househunter.core.util.ContactActions
+import com.rupeshbhurke.househunter.core.util.ShareActions
 import com.rupeshbhurke.househunter.core.util.FieldFormat
 import com.rupeshbhurke.househunter.core.util.Geo
 import com.rupeshbhurke.househunter.core.util.MapActions
@@ -104,6 +108,34 @@ fun EntryDetailScreen(
             snackbar.showSnackbar(message)
         }
     }
+    val exporting by viewModel.exporting.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) {
+        viewModel.exportResult.collect { file ->
+            if (file == null) snackbar.showSnackbar(context.getString(R.string.export_failed))
+            else ShareActions.shareFile(context, file, context.getString(R.string.export_chooser))
+        }
+    }
+    val res = context.resources
+    val startExport = { withMedia: Boolean ->
+        detail?.let { current ->
+            viewModel.export(
+                withMedia = withMedia,
+                statusLabel = res.getString(current.entry.status.labelRes),
+                labels = ReportLabels(
+                    status = res.getString(R.string.export_status),
+                    rating = res.getString(R.string.export_rating),
+                    location = res.getString(R.string.location_title),
+                    contacts = res.getString(R.string.entry_contacts),
+                    notes = res.getString(R.string.notes_title),
+                    audioNote = res.getString(R.string.export_audio_note),
+                    videoNote = res.getString(R.string.export_video_note),
+                    photos = res.getString(R.string.media_title),
+                    distanceTo = { km, place -> res.getString(R.string.location_distance_to, km, place) },
+                    role = { res.getString(it.labelRes) },
+                ),
+            )
+        }
+    }
     val notesActions = remember(viewModel) {
         NotesActions(
             newAudioFile = viewModel::newAudioFile,
@@ -137,6 +169,18 @@ fun EntryDetailScreen(
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_share_pdf)) },
+                            leadingIcon = { Icon(Icons.Filled.PictureAsPdf, contentDescription = null) },
+                            enabled = !exporting,
+                            onClick = { menuOpen = false; startExport(false) },
+                        )
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.action_share_zip)) },
+                            leadingIcon = { Icon(Icons.Filled.FolderZip, contentDescription = null) },
+                            enabled = !exporting,
+                            onClick = { menuOpen = false; startExport(true) },
+                        )
+                        DropdownMenuItem(
                             text = { Text(stringResource(R.string.action_duplicate)) },
                             leadingIcon = { Icon(Icons.Filled.ContentCopy, contentDescription = null) },
                             onClick = { menuOpen = false; viewModel.duplicate(copySuffix, onDuplicated) },
@@ -151,6 +195,9 @@ fun EntryDetailScreen(
             )
         },
     ) { padding ->
+        if (exporting) {
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth().padding(padding))
+        }
         detail?.let {
             EntryDetailContent(
                 detail = it,

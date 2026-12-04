@@ -11,6 +11,10 @@ import com.rupeshbhurke.househunter.core.data.repo.EntryRepository
 import com.rupeshbhurke.househunter.core.data.repo.NoteItem
 import com.rupeshbhurke.househunter.core.data.repo.NoteRepository
 import com.rupeshbhurke.househunter.core.data.repo.ReferencePointRepository
+import com.rupeshbhurke.househunter.core.data.db.AttachmentEntity
+import com.rupeshbhurke.househunter.core.export.EntryExporter
+import com.rupeshbhurke.househunter.core.export.EntryReport
+import com.rupeshbhurke.househunter.core.export.ReportLabels
 import com.rupeshbhurke.househunter.core.location.LocationClient
 import com.rupeshbhurke.househunter.core.media.ImportResult
 import com.rupeshbhurke.househunter.core.media.MediaFiles
@@ -23,6 +27,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import android.net.Uri
@@ -37,6 +42,7 @@ class EntryDetailViewModel @Inject constructor(
     private val mediaFiles: MediaFiles,
     private val location: LocationClient,
     private val importer: MediaImporter,
+    private val exporter: EntryExporter,
     references: ReferencePointRepository,
 ) : ViewModel() {
     val entryId = savedStateHandle.toRoute<EntryDetailRoute>().entryId
@@ -88,6 +94,37 @@ class EntryDetailViewModel @Inject constructor(
 
     fun deleteNote(item: NoteItem) {
         viewModelScope.launch { noteRepository.delete(item) }
+    }
+
+    private val _exporting = MutableStateFlow(false)
+    val exporting: StateFlow<Boolean> = _exporting
+
+    private val exportResults = Channel<File?>(Channel.BUFFERED)
+
+    /** The finished file to share, or null when writing it failed. */
+    val exportResult: Flow<File?> = exportResults.receiveAsFlow()
+
+    /**
+     * Builds the PDF, or with [withMedia] a ZIP of the PDF and every media file. Notes and their
+     * recordings are read fresh here rather than from [notes], which only fills while the screen
+     * is subscribed.
+     */
+    fun export(withMedia: Boolean, statusLabel: String, labels: ReportLabels) {
+        val current = detail.value ?: return
+        if (_exporting.value) return
+        _exporting.value = true
+        viewModelScope.launch {
+            try {
+                val noteItems = noteRepository.observeNotes(entryId).first()
+                val report = EntryReport.build(current, noteItems, referencePoints.value, statusLabel, labels)
+                val media: List<AttachmentEntity> = current.attachments + noteItems.mapNotNull { it.attachment }
+                exportResults.send(if (withMedia) exporter.zip(report, media) else exporter.pdf(report, current.attachments))
+            } catch (e: java.io.IOException) {
+                exportResults.send(null)
+            } finally {
+                _exporting.value = false
+            }
+        }
     }
 
     fun duplicate(copySuffix: String, onCreated: (Long) -> Unit) {

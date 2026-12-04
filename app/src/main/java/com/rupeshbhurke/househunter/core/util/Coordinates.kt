@@ -48,5 +48,18 @@ object MapActions {
     }
 }
 
+object ShareActions {
+    /** Hands an exported file to the share sheet with read access granted for that one file. */
+    fun shareFile(context: Context, file: java.io.File, chooserTitle: String) {
+        val uri = androidx.core.content.FileProvider.getUriForFile(context, "${context.packageName}.exports", file)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType(if (file.extension == "zip") "application/zip" else "application/pdf")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .putExtra(Intent.EXTRA_SUBJECT, file.nameWithoutExtension)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        context.startActivity(Intent.createChooser(send, chooserTitle))
+    }
+}
+
 /** The value secrets.defaults.properties gives MAPS_API_KEY when no real key is configured. */
 const val MAPS_PLACEHOLDER_KEY = "DEFAULT_API_KEY"

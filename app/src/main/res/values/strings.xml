@@ -8,6 +8,14 @@
     <string name="action_delete">Delete</string>
     <string name="action_edit">Edit</string>
     <string name="action_duplicate">Duplicate</string>
+    <string name="action_share_pdf">Share as PDF</string>
+    <string name="action_share_zip">Share PDF + media (ZIP)</string>
+    <string name="export_failed">Couldn\'t create the file. Is the phone low on storage?</string>
+    <string name="export_chooser">Share flat</string>
+    <string name="export_status">Status</string>
+    <string name="export_rating">Rating</string>
+    <string name="export_audio_note">Audio note</string>
+    <string name="export_video_note">Video note</string>
     <string name="entry_copy_suffix">(copy)</string>
     <string name="edit_pick_time">Pick a time</string>
     <string name="action_add">Add</string>
